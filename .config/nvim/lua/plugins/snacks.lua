@@ -1,3 +1,8 @@
+local js_ts_test_globs = {
+	"*.{test,spec}.{js,jsx,mjs,cjs,ts,tsx,mts,cts}",
+	"**/{__tests__,test,tests}/**",
+}
+
 local function buffer_cwd()
 	local path = vim.api.nvim_buf_get_name(0)
 	if vim.bo.buftype == "" and path ~= "" and not path:match("^%w[%w+.-]*://") then
@@ -109,6 +114,18 @@ return {
 				desc = "Find Files (cwd)",
 			},
 			{
+				";F",
+				function()
+					Snacks.picker.files({
+						cwd = vim.uv.cwd(),
+						hidden = true,
+						ignored = false,
+						exclude = js_ts_test_globs,
+					})
+				end,
+				desc = "Find Files (Exclude JS/TS Tests)",
+			},
+			{
 				";r",
 				function()
 					Snacks.picker.grep({
@@ -118,6 +135,18 @@ return {
 					})
 				end,
 				desc = "Grep (cwd)",
+			},
+			{
+				";R",
+				function()
+					Snacks.picker.grep({
+						cwd = vim.uv.cwd(),
+						hidden = true,
+						ignored = false,
+						exclude = js_ts_test_globs,
+					})
+				end,
+				desc = "Grep (Exclude JS/TS Tests)",
 			},
 			{
 				"\\\\",

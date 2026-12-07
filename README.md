@@ -236,6 +236,13 @@ brew install fzf fd ripgrep bat eza ghq
 - Plugin versions are pinned in `.config/nvim/lazy-lock.json` and should be
   committed whenever Lazy updates the lockfile.
 
+### Search shortcuts
+
+- `;F` finds files in Neovim's current working directory and `;R` runs live grep
+  there. Both skip JS/TS `.test` and `.spec` files and everything under
+  `__tests__/`, `test/`, and `tests/`.
+- `;f` and `;r` include test files.
+
 ---
 
 ## Git workflow
