@@ -63,6 +63,7 @@ if status is-interactive
     alias g git
     alias c claude
     alias oc opencode
+    alias pp pnpm
     command -qv nvim && alias vim nvim
 
     set -gx EDITOR nvim
