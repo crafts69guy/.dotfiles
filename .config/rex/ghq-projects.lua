@@ -80,6 +80,10 @@ local function pick(title, items, allow_no_client)
   error("Rex returned a selection outside the picker", 0)
 end
 
+local function wait_for_picker_dismissal()
+  run({ "/bin/sleep", "0.25" })
+end
+
 local function inventory(cwd)
   local output = run({ "git", "worktree", "list", "--porcelain", "-z" }, cwd)
   local entries, entry = {}, nil
@@ -97,9 +101,11 @@ local function inventory(cwd)
   return entries
 end
 
-local function inspect(cwd)
+local function inspect(cwd, allow_non_git)
   assert(directory(cwd), "Git directory is missing or invalid: " .. tostring(cwd))
-  local output = run({ "git", "rev-parse", "--path-format=absolute", "--git-common-dir", "--is-bare-repository" }, cwd)
+  local output = run({ "git", "rev-parse", "--path-format=absolute", "--git-common-dir", "--is-bare-repository" },
+    cwd, allow_non_git and 128 or nil)
+  if not output then return end
   local common, bare = output:match("^([^\n]+)\n(%a+)\n$")
   assert(absolute_path(common) and (bare == "true" or bare == "false"), "Git returned invalid repository information")
   local root
@@ -149,13 +155,17 @@ local function create_session(ctx, name, options)
   return session
 end
 
-local function open_checkout(ctx, repo, entry, main)
+local function validate_checkout(repo, entry)
   assert(eligible(entry), "Worktree is unavailable. Reopen the worktree picker.")
   local current = inspect(entry.path)
   assert(current.common == repo.common and current.root == entry.path,
     "Worktree path changed. Reopen the worktree picker.")
   local ref = run({ "git", "symbolic-ref", "--quiet", "HEAD" }, entry.path, 1)
   assert((ref and ref:gsub("\n$", "")) == entry.branch, "Worktree branch changed. Reopen the worktree picker.")
+end
+
+local function open_checkout(ctx, repo, entry, main)
+  validate_checkout(repo, entry)
   local branch = entry.branch and entry.branch:sub(#heads + 1) or "detached HEAD"
   return create_session(ctx, label(repo.name, entry.path ~= main.path and branch or nil), { cwd = entry.path })
 end
@@ -167,13 +177,16 @@ local function resolve_commit(cwd, ref)
   return oid
 end
 
+local function local_refs(cwd)
+  return run({ "git", "for-each-ref", "--sort=refname", "--format=%(refname)", heads }, cwd):gmatch("[^\n]+")
+end
+
 local function choose_base(repo)
   local items = {{ id = "default", title = "Default branch (Worktrunk)", icon = "branch" }}
   if repo.root then
     items[#items + 1] = { id = "HEAD", title = "Current checkout (HEAD)", subtitle = repo.root, icon = "folder" }
   end
-  local refs = run({ "git", "for-each-ref", "--sort=refname", "--format=%(refname)", heads }, repo.cwd)
-  for ref in refs:gmatch("[^\n]+") do
+  for ref in local_refs(repo.cwd) do
     items[#items + 1] = { id = ref, title = ref:sub(#heads + 1), subtitle = ref, icon = "branch" }
   end
   return pick("Choose a base for the new branch", items)
@@ -247,11 +260,7 @@ local function create_worktree(ctx, repo)
   })
 end
 
-local function checkout_picker(ctx, repo, force_picker, explicit_project)
-  local entries = inventory(repo.cwd)
-  local main = entries[1]
-  local main_path = main.bare and (main.path:match("^(.+)/%.git$") or main.path) or main.path
-  repo.name = basename(main_path)
+local function checkout_items(entries)
   local items, by_path = {}, {}
   for _, entry in ipairs(entries) do
     if eligible(entry) then
@@ -262,6 +271,15 @@ local function checkout_picker(ctx, repo, force_picker, explicit_project)
       by_path[entry.path] = entry
     end
   end
+  return items, by_path
+end
+
+local function checkout_picker(ctx, repo, force_picker, explicit_project)
+  local entries = inventory(repo.cwd)
+  local main = entries[1]
+  local main_path = main.bare and (main.path:match("^(.+)/%.git$") or main.path) or main.path
+  repo.name = basename(main_path)
+  local items, by_path = checkout_items(entries)
   local default = explicit_project and repo.root and by_path[repo.root] or nil
   if not force_picker then
     if #items == 1 then return open_checkout(ctx, repo, by_path[items[1].id], main) end
@@ -315,13 +333,56 @@ function M.open_worktrees(ctx, cwd)
   return checkout_picker(ctx, repo, true)
 end
 
--- Preserve the focused directory for TUI discovery, including non-Git Jujutsu workspaces.
-function M.validate_tool_cwd(cwd, git_only)
-  if git_only then
-    assert(inspect(cwd).root, "The focused pane must be in a Git checkout")
-  else
-    assert(directory(cwd), "The focused pane has no existing local directory: " .. tostring(cwd))
+function M.pick_tool_target(cwd, title, command, git_only)
+  local repo = inspect(cwd, not git_only)
+  local options = { cwd = cwd, command = command, interactive = true }
+  if not (repo and repo.root) then
+    assert(not git_only, "The focused pane must be in a Git checkout")
+    return options
   end
+
+  local entries = inventory(cwd)
+  local items, by_path = checkout_items(entries)
+  for index, row in ipairs(items) do
+    if row.id == repo.root then
+      row.detail = row.detail and ("Current · " .. row.detail) or "Current"
+      table.remove(items, index)
+      table.insert(items, 1, row)
+      break
+    end
+  end
+  local registered = {}
+  for _, entry in ipairs(entries) do
+    if entry.branch then registered[entry.branch] = true end
+  end
+  for ref in local_refs(cwd) do
+    local branch = ref:sub(#heads + 1)
+    if not registered[ref] and branch ~= "@" and branch:sub(1, 1) ~= "-" then
+      items[#items + 1] = { id = ref, title = branch, subtitle = "Create worktree for local branch", icon = "branch" }
+    end
+  end
+
+  local selected, reason = pick(title .. " in worktree or branch", items, true)
+  if reason == "no_client" then return options end
+  if not selected then return end
+  wait_for_picker_dismissal()
+  local entry = by_path[selected]
+  if not entry then
+    local current = inspect(cwd)
+    assert(current.common == repo.common and current.root == repo.root, "Checkout changed. Reopen the worktree picker.")
+    entry = branch_checkout(inventory(cwd), selected)
+  end
+  if entry then
+    validate_checkout(repo, entry)
+    if entry.path ~= repo.root then options.cwd = entry.path end
+    return options
+  end
+
+  assert(local_branch(cwd, selected), "Branch changed. Reopen the worktree picker.")
+  local argv = { "wt", "switch", "-C", cwd, selected:sub(#heads + 1), "--no-cd", "--execute", command[1], "--" }
+  for index = 2, #command do argv[#argv + 1] = command[index] end
+  options.command = argv
+  return options
 end
 
 -- Resolve an explicit Git base and return the commit-only range for the focused checkout.
@@ -331,6 +392,7 @@ function M.review_range(cwd, base)
   if base == nil then
     base = ask("input", { title = "Review branch against Git base", placeholder = "Branch, tag, or commit" })
     if base == nil then return end
+    wait_for_picker_dismissal()
     local current = inspect(cwd)
     assert(current.common == repo.common and current.root == repo.root, "Checkout changed. Reopen Review Branch.")
   end

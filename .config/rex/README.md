@@ -5,8 +5,8 @@ Reload changes with `rex config reload`; validate with `rex config check`.
 | Shortcut | Action |
 | --- | --- |
 | Shift+Cmd+N | Create and display a fresh shell session in `~/Developments` |
-| Ctrl+Cmd+G | Open Lazygit in a floating pane at the focused Git checkout |
-| Ctrl+Cmd+R | Review local changes with `tuicr -w` in a floating pane |
+| Ctrl+Cmd+G | Choose a worktree or local branch and open Lazygit |
+| Ctrl+Cmd+R | Choose a worktree or local branch and review local changes with `tuicr -w` |
 | Ctrl+Cmd+P | Search GHQ repositories and open a Git checkout in a fresh Rex session |
 | Ctrl+Cmd+O | Open Orc Tasks for the focused pane's directory |
 | Ctrl+Cmd+A | Open a new tab (like Cmd+T) running the Orc orchestrator (`orc claude`) |
@@ -74,10 +74,19 @@ rex -C app-label do session.select session_id=session:YOUR_SESSION_ID
 
 ## Git floating panes
 
-Lazygit and Tuicr start in the focused directory, including subdirectories of
-linked worktrees. The actions use the terminal's interactive shell environment
-so Lazygit picks up the existing Hue configuration. Local Tuicr review also
-works in Jujutsu workspaces. **Review Branch…** (`tuicr_review_branch`) is for
+Lazygit and Tuicr show a native picker in Git checkouts. Filter by branch name
+or worktree path. The current checkout is first and opens from the focused
+directory. Other worktrees open from their root, including detached checkouts.
+Selecting a local branch without a worktree runs `wt switch` in the floating
+pane to create its checkout, then starts the tool there. Worktrunk applies
+its configured path template and hooks. Esc cancels before opening a pane.
+After a picker selection, Rex lets the palette close before giving keyboard
+focus to the floating pane.
+
+The actions use the interactive shell environment, including the existing Hue
+configuration. Without a connected Rex app, they open from the focused
+directory. Local Tuicr review also opens directly in Jujutsu workspaces without
+a Git checkout. **Review Branch…** (`tuicr_review_branch`) is for
 checkouts where Tuicr uses its Git backend. It takes a branch, tag, or commit and shows committed
 changes from its merge base with `HEAD`. The CLI accepts the same base as an
 argument. For a Jujutsu branch review, use Tuicr's revision selector or a

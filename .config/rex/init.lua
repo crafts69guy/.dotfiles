@@ -55,15 +55,14 @@ local function git_float_action(name, title, command, git_only, args)
       projects.require_local(ctx)
       local cwd = focused_cwd(ctx.block_id)
       assert(cwd, "The focused pane has not reported a project directory")
-      local argv
+      local options
       if type(command) == "function" then
-        argv = command(cwd, opts)
-        if not argv then return end
+        local argv = command(cwd, opts)
+        if argv then options = { cwd = cwd, command = argv, interactive = true } end
       else
-        projects.validate_tool_cwd(cwd, git_only)
-        argv = command
+        options = projects.pick_tool_target(cwd, title, command, git_only)
       end
-      return open_float(ctx, { cwd = cwd, command = argv, interactive = true })
+      if options then return open_float(ctx, options) end
     end,
   }
 end

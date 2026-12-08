@@ -76,12 +76,20 @@ local function load_config()
         if hostname_error then return nil, hostname_error end
         return { ok = true, stdout = hostname or "local-mac\n" }
       end
+      if argv[1] == "/bin/sleep" then
+        assert(#layers < #prompts)
+        return success()
+      end
       if argv[3] ~= (home or "") .. "/.local/bin/orc" then
         if project_exec then return project_exec(argv, opts) end
         if argv[1] == "/bin/test" then return success() end
         if argv[3] == "git" and argv[4] == "rev-parse" then
           return success(argv[5] == "--show-toplevel" and (opts.cwd .. "\n") or (opts.cwd .. "/.git\nfalse\n"))
         end
+        if argv[3] == "git" and argv[4] == "worktree" then
+          return success("worktree " .. opts.cwd .. "\0branch refs/heads/production\0\0")
+        end
+        if argv[3] == "git" and argv[4] == "for-each-ref" then return success() end
       end
       if exec_error then return nil, exec_error end
       return exec_result or { ok = true, stdout = '{"status":"pruned"}', stderr = "" }
@@ -224,6 +232,7 @@ local created, creation_err = pcall(actions.new_dev_session.run, context)
 assert(not created and creation_err == creation_error and #creations == 1 and #queued == 0)
 creation_error = nil
 load_config()
+answers = { { reason = "no_client" }, { reason = "no_client" } }
 assert(vim.deep_equal(popup("lazygit").command, { "lazygit" }))
 assert(vim.deep_equal(popup("tuicr").command, { "tuicr", "-w" }))
 exec_calls = {}
@@ -312,6 +321,7 @@ end
 for _, absent in ipairs({ false, "" }) do
   pwd, proc_cwd = absent, "/repo from process"
   load_config()
+  answers = { { reason = "no_client" }, { reason = "no_client" } }
   assert(popup("lazygit").cwd == proc_cwd and popup("tuicr").cwd == proc_cwd)
   options = popup("orc_tasks")
   invoke(options)
@@ -435,6 +445,7 @@ project_exec = function(argv, opts)
   local op = argv[4]
   if op == "rev-parse" then
     if argv[5] == "--path-format=absolute" then
+      if cwd == "/non-colocated-jj/subdir" then return { ok = false, code = 128 } end
       if cwd == bare then return success((plain_bare and bare or bare_common) .. "\ntrue\n") end
       if cwd == bare .. "/topic" then return success((plain_bare and bare or bare_common) .. "\nfalse\n") end
       return success((cwd == changed_root and "/unrelated/.git" or common) .. "\nfalse\n")
@@ -704,13 +715,56 @@ queue_error = nil
 
 fixture()
 pwd = linked .. "/src"
+answers = {
+  function(method, opts)
+    assert(method == "pick" and opts.title == "Open Lazygit in worktree or branch")
+    local items = opts.items
+    assert(#items == 4 and items[1].id == linked and items[1].detail == "Current · Locked")
+    assert(items[2].id == main and items[3].id == detached)
+    assert(items[4].id == "refs/heads/unattached" and items[4].title == "unattached")
+    return linked
+  end,
+  choose(detached),
+}
 local lazygit = popup("lazygit")
 local tuicr = popup("tuicr")
 assert(lazygit.cwd == pwd and lazygit.interactive and vim.deep_equal(lazygit.command, { "lazygit" }))
-assert(tuicr.cwd == pwd and tuicr.interactive and vim.deep_equal(tuicr.command, { "tuicr", "-w" }))
+assert(tuicr.cwd == detached and tuicr.interactive and vim.deep_equal(tuicr.command, { "tuicr", "-w" }))
+assert(#vim.iter(exec_calls):filter(function(call) return call.argv[1] == "/bin/sleep" end):totable() == 2)
+assert(#creations == 0)
+for _, tool in ipairs({ { "lazygit" }, { "tuicr", "-w" } }) do
+  fixture()
+  answers = { choose("refs/heads/unattached") }
+  local options = popup(tool[1])
+  local expected = { "wt", "switch", "-C", main, "unattached", "--no-cd", "--execute", tool[1], "--" }
+  if tool[2] then expected[#expected + 1] = tool[2] end
+  assert(options.cwd == main and options.interactive and vim.deep_equal(options.command, expected))
+end
+fixture()
+answers = { function()
+  worktrees = worktrees .. record(main .. " unattached", { "HEAD " .. oid, "branch refs/heads/unattached" })
+  changed_branch = "unattached"
+  return "refs/heads/unattached"
+end }
+local raced = popup("lazygit")
+assert(raced.cwd == main .. " unattached" and vim.deep_equal(raced.command, { "lazygit" }))
+fixture()
+answers = { function()
+  remove_path = linked
+  return linked
+end }
+fails("lazygit", "Worktree is unavailable")
+fixture()
+answers = { cancel }
+assert(actions.tuicr.run(context) == nil and #layers == 0)
+assert(not vim.iter(exec_calls):any(function(call) return call.argv[1] == "/bin/sleep" end))
+
+fixture()
+pwd = linked .. "/src"
 answers = { choose("refs/heads/production") }
 local review = popup("tuicr_review_branch")
 assert(review.cwd == pwd and vim.deep_equal(review.command, { "tuicr", "-r", merge .. "..HEAD" }))
+assert(vim.iter(exec_calls):any(function(call) return call.argv[1] == "/bin/sleep" end))
 fixture()
 pwd = linked .. "/src"
 assert(actions.tuicr_review_branch.run(context, { base = "refs/heads/production" }).layer_id == "layer:popup")
@@ -727,7 +781,7 @@ for _, name in ipairs({ "lazygit", "tuicr", "tuicr_review_branch", "git_worktree
 end
 fixture()
 pwd = "/non-colocated-jj/subdir"
-assert(popup("tuicr").cwd == pwd and #exec_calls == 1 and exec_calls[1].argv[1] == "/bin/test")
+assert(popup("tuicr").cwd == pwd and #prompts == 0)
 
 os.getenv = old_getenv
 package.loaded.orc = old_orc
