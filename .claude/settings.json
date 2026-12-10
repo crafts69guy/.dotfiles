@@ -1,6 +1,6 @@
 {
   "env": {
-    "PONYTAIL_SUBAGENT_MATCHER": "^(?!orc:(scoper|shipper)$)"
+    "PONYTAIL_SUBAGENT_MATCHER": "^(?!orc:(scoper|shipper|reviewer|comment-sicko)$)"
   },
   "attribution": {
     "commit": "",
