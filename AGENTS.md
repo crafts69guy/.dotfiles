@@ -4,7 +4,7 @@
 
 ### Linting
 - **ESLint**: `npx eslint .` (for JS/TS files)
-- **Biome**: `npx biome check .` (alternative linter, config in .config/biome/biome.json.backup)
+- **Biome**: `npx biome check .` (alternative linter)
 - **Luacheck**: For Lua files (configured in Neovim LSP)
 
 ### Formatting

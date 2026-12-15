@@ -10,6 +10,7 @@ README.md
 
 # Machine-local files
 ^/\.claude/settings\.local\.json$
+^/\.config/gh/hosts\.yml$
 nvim\.log
 \.cocoindex_code
 \.stowrc

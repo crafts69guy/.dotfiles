@@ -69,6 +69,13 @@ Pods/
 .config/fish/fish_variables*
 .config/fish/conf.d/fish_frozen_*
 .config/fish/fishd.tmp.*
+/.config/fish/functions/fish_prompt.*.copy
+
+# Biome local backup
+/.config/biome/biome.json.backup
+
+# GitHub CLI account state
+/.config/gh/hosts.yml
 
 # Mise machine-local overrides
 /.config/mise/config*.local.toml
