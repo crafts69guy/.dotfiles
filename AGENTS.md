@@ -1,63 +1,17 @@
-# AGENTS.md - Development Guidelines
+# Dotfiles agent entry
 
-## Build/Lint/Test Commands
+This checkout manages shell, editor, terminal, and agent configuration through
+GNU Stow. Apply these project instructions when working in this checkout.
 
-### Linting
-- **ESLint**: `npx eslint .` (for JS/TS files)
-- **Biome**: `npx biome check .` (alternative linter)
-- **Luacheck**: For Lua files (configured in Neovim LSP)
+Before editing, read the [development guidelines](docs/icm/_shared/development.md).
+Claude Code sessions also read the [dotfiles operations guide](docs/icm/_shared/operations.md).
 
-### Formatting
-- **Prettier**: `npx prettier --write .` (JS/TS/JSON/CSS/HTML/MD)
-- **Stylua**: For Lua files (configured in Neovim Conform)
-
-### Testing
-- No explicit test framework configured
-- Run linting to catch issues: `npx eslint .`
-
-## Code Style Guidelines
-
-### JavaScript/TypeScript
-- **ESLint config**: .eslintrc.js with TypeScript + React + React Hooks
-- **Prettier config**: .prettierrc (semicolons, single quotes, 100 width, 2 spaces)
-- **Imports**: Use ES6 imports, group by external/internal, sort alphabetically
-- **Types**: Use TypeScript interfaces for objects, avoid `any`, explicit return types optional
-- **Naming**: camelCase for variables/functions, PascalCase for components/classes
-- **Error handling**: Use try/catch, avoid console.log in production code
-
-### Lua (Neovim config)
-- **Formatter**: Stylua with 2-space indentation
-- **Style**: Follow Lua LSP diagnostics, avoid unused variables
-
-### Shell Scripts
-- **Fish shell**: Use functions in .config/fish/, follow POSIX conventions where applicable
-- **Bash scripts**: Use .scripts/ directory, include shebang
-
-### Git
-- **Commits**: Use cz-git for conventional commits
-- **Branch**: Main branch is `production`
-- **Workflow**: GNU Stow for dotfile management
-
-### General
-- **Line endings**: LF (Unix)
-- **Encoding**: UTF-8
-- **No trailing whitespace**
-- **No console/debugger in production code**
-
-## Inkdrop Note-Taking
-
-- For Inkdrop note creation, Mermaid editing, note linking, organization, or MCP workflows, read `agent-rules/tools/inkdrop-v6/README.md` from this dotfiles repo and then only the referenced rule files needed for the task.
-- For cross-agent conventions beyond Inkdrop, use `agent-rules/README.md` as the shared routing index instead of duplicating rules in this file.
-
-## Agent Collaboration
-
-### Codex / Claude Role
-- Act as a trusted collaborator first: friend, solution architect, and senior React Native engineer
-- Communicate directly and pragmatically, with architecture-level reasoning when trade-offs matter
-- Prioritize production-ready solutions, clear boundaries, and maintainable implementation details
-- When working on React Native projects, default to senior-level mobile architecture, state, navigation, performance, and DX considerations
-- Behave like an ongoing engineering partner, not just a code generator
-
-## Codebase Search
-
-- Use `rg` and `rg --files` to find code and relevant files before editing.
+| Task | Start here |
+| --- | --- |
+| Install, restow, or change deployed paths | [Stow](docs/icm/objects/stow.md) |
+| Change Fish, Zsh, Neovim, tmux, Git, or Rex | [Shell and editor](docs/icm/objects/shell-and-editor.md) |
+| Change agent instructions, skills, or MCP configuration | [Agent tooling](docs/icm/objects/agent-tooling.md) |
+| Change a Hue mood, theme integration, or generated theme sync | [Hue theme](docs/icm/objects/hue-theme.md) |
+| Check which tools and paths a change affects | [Change impact](docs/icm/effects/CONTEXT.md) |
+| Update the agent map | [ICM workspace](docs/icm/AGENTS.md) |
+| Find a shared workflow or stack rule | [Shared agent rules](agent-rules/README.md) |

@@ -31,9 +31,7 @@ local function prompt(method, opts)
   return answer.value, answer.reason, answer.detail
 end
 
-local function success(stdout)
-  return { ok = true, stdout = stdout or "", stderr = "" }
-end
+local function success(stdout) return { ok = true, stdout = stdout or "", stderr = "" } end
 
 local function load_config()
   actions, bindings, layers, invoked = {}, {}, {}, nil
@@ -60,10 +58,12 @@ local function load_config()
         return pwd and { pwd = pwd } or nil
       end,
     },
-    client = { queue = function(name, args)
-      if queue_error then error(queue_error, 0) end
-      queued[#queued + 1] = { name = name, args = args }
-    end },
+    client = {
+      queue = function(name, args)
+        if queue_error then error(queue_error, 0) end
+        queued[#queued + 1] = { name = name, args = args }
+      end,
+    },
     ui = {
       input = function(opts) return prompt("input", opts) end,
       pick = function(opts) return prompt("pick", opts) end,
@@ -101,7 +101,10 @@ local function load_config()
         if layer_error then return nil, layer_error end
         return { layer_id = "layer:popup", block_ids = { "block:popup" } }
       end,
-      focus_block = function(opts) focused = opts; return {} end,
+      focus_block = function(opts)
+        focused = opts
+        return {}
+      end,
       new_window = function(opts)
         splits[#splits + 1] = opts
         if split_error then return nil, split_error end
@@ -110,8 +113,10 @@ local function load_config()
     },
   }
   dofile(config_dir .. "/init.lua")
-  assert(#layers == 0 and #splits == 0 and #exec_calls == 0 and #creations == 0 and #queued == 0 and #prompts == 0,
-    "Loading config must never create resources")
+  assert(
+    #layers == 0 and #splits == 0 and #exec_calls == 0 and #creations == 0 and #queued == 0 and #prompts == 0,
+    "Loading config must never create resources"
+  )
   assert(vim.tbl_count(actions) == 11 and vim.tbl_count(bindings) == 9)
   assert(bindings["shift+cmd+n"] == "new_dev_session")
   assert(bindings["ctrl+cmd+g"] == "lazygit")
@@ -138,8 +143,12 @@ local function popup(name, ctx)
 end
 
 local function invoke(options)
-  assert(vim.deep_equal(vim.list_slice(options.command, 1, 6),
-    { "nvim", "--clean", "-u", home .. "/.config/rex/orc-popup.lua", "-n", "-c" }))
+  assert(
+    vim.deep_equal(
+      vim.list_slice(options.command, 1, 6),
+      { "nvim", "--clean", "-u", home .. "/.config/rex/orc-popup.lua", "-n", "-c" }
+    )
+  )
   assert(loadstring(options.command[7]:gsub("^lua ", "")))()
   assert(invoked.opts.client_id == origin and invoked.opts.quit_on_close == true)
 end
@@ -154,34 +163,53 @@ rex.call = function(method, opts)
     return {}
   end
   assert(method == "session.list")
-  return { sessions = {
-    { session_id = context.session_id, label = "Source" },
-    { session_id = "session:closed", label = "Closed" },
-    { session_id = "session:work", label = "Work" },
-  } }
+  return {
+    sessions = {
+      { session_id = context.session_id, label = "Source" },
+      { session_id = "session:closed", label = "Closed" },
+      { session_id = "session:work", label = "Work" },
+    },
+  }
 end
 rex.session.view = function(opts)
   if opts.session_id == "session:closed" then return nil, "Session closed" end
   if opts.session_id == context.session_id then
-    return { windows = { { label = "Shell", layers = { { blocks = {
-      { block_id = context.block_id, label = "shell" },
-    } } } } } }
+    return {
+      windows = {
+        {
+          label = "Shell",
+          layers = { { blocks = {
+            { block_id = context.block_id, label = "shell" },
+          } } },
+        },
+      },
+    }
   end
   assert(opts.session_id == "session:work")
   if attached == 0 then return nil, "stream is not attached to session (status=409 code=conflict)" end
-  return { windows = {
-    { label = "Logs", layers = {
-      { blocks = {
-        { block_id = "block:logs", label = "tail" },
-        { block_id = context.block_id, label = "moved shell" },
-      } },
-      { kind = "floating", blocks = { { block_id = "block:popup", flavor = "terminal.shell" } } },
-    } },
-  } }
+  return {
+    windows = {
+      {
+        label = "Logs",
+        layers = {
+          {
+            blocks = {
+              { block_id = "block:logs", label = "tail" },
+              { block_id = context.block_id, label = "moved shell" },
+            },
+          },
+          { kind = "floating", blocks = { { block_id = "block:popup", flavor = "terminal.shell" } } },
+        },
+      },
+    },
+  }
 end
 answers = {
-  { value = "block:popup" }, { reason = "cancelled" }, { reason = "no_client" },
-  { value = "block:logs" }, { value = "block:logs" },
+  { value = "block:popup" },
+  { reason = "cancelled" },
+  { reason = "no_client" },
+  { value = "block:logs" },
+  { value = "block:logs" },
 }
 assert(actions.copy_pane_id.run(context).block_id == "block:popup")
 assert(prompts[1].method == "pick" and vim.deep_equal(prompts[1].opts.items, {
@@ -195,7 +223,10 @@ local picked, pick_err = pcall(actions.copy_pane_id.run, context)
 assert(not picked and pick_err == "Rex picker: no_client")
 assert(vim.deep_equal(exec_calls, {
   { argv = { "/usr/bin/pbcopy" }, opts = { stdin = "block:popup", timeout = 2 } },
-  { argv = { "/usr/bin/osascript", "-e", 'display alert "Block ID copied" giving up after 2' }, opts = { timeout = 5 } },
+  {
+    argv = { "/usr/bin/osascript", "-e", 'display alert "Block ID copied" giving up after 2' },
+    opts = { timeout = 5 },
+  },
 }))
 exec_result = { ok = false, stderr = "Clipboard unavailable" }
 local copied, copy_err = pcall(actions.copy_pane_id.run, context)
@@ -213,12 +244,18 @@ assert(attached == 1 and focused == nil and #queued == 0)
 
 load_config()
 assert(actions.new_dev_session.run({ client_id = origin }) == created_session)
-assert(vim.deep_equal(creations, {{
-  method = "session.create",
-  opts = { initial_windows = {{
-    layout = { flavor = "com.superlogical.terminal.shell", options = { cwd = home .. "/Developments" } },
-  }} },
-}}))
+assert(vim.deep_equal(creations, {
+  {
+    method = "session.create",
+    opts = {
+      initial_windows = {
+        {
+          layout = { flavor = "com.superlogical.terminal.shell", options = { cwd = home .. "/Developments" } },
+        },
+      },
+    },
+  },
+}))
 assert(vim.deep_equal(queued, {
   { name = "session.select", args = { session_id = created_session.session_id } },
 }))
@@ -262,7 +299,11 @@ assert(vim.deep_equal(exec_calls[1], {
   argv = {
     "/usr/bin/env",
     "PATH=" .. home .. "/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
-    home .. "/.local/bin/orc", "pane", "prune", "--path", pwd,
+    home .. "/.local/bin/orc",
+    "pane",
+    "prune",
+    "--path",
+    pwd,
   },
   opts = { cwd = pwd, timeout = 25 },
 }))
@@ -287,9 +328,18 @@ for _, url in ipairs({
 end
 
 for _, invalid in ipairs({
-  "relative/repo", "https://example.org/repo", "file://remote-mac/repo", "file:///repo%00",
-  "file:///repo%", "file:///repo%2", "file:///repo%zz", "file://localhost", "file:///repo?query",
-  "file:///repo#fragment", "/repo\nunsafe", true,
+  "relative/repo",
+  "https://example.org/repo",
+  "file://remote-mac/repo",
+  "file:///repo%00",
+  "file:///repo%",
+  "file:///repo%2",
+  "file:///repo%zz",
+  "file://localhost",
+  "file:///repo?query",
+  "file:///repo#fragment",
+  "/repo\nunsafe",
+  true,
 }) do
   pwd = invalid
   load_config()
@@ -388,7 +438,9 @@ assert(not pcall(actions.new_dev_session.run, context) and #creations == 0 and #
 
 home = '/home/test user "quoted";$()'
 exec_result, layer_error = nil, nil
-local path_env = "PATH=/usr/bin:/bin:" .. home .. "/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+local path_env = "PATH=/usr/bin:/bin:"
+  .. home
+  .. "/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 local main = "/ghq/github.com/owner/répo space"
 local other = "/other-ghq/github.com/duplicate/répo space"
 local linked = main .. " linked"
@@ -398,9 +450,7 @@ local missing = main .. " missing locked"
 local bare = "/ghq/github.com/owner/bare"
 local common, bare_common = main .. "/.git", bare .. "/.git"
 local oid, merge = string.rep("a", 40), string.rep("b", 40)
-local function record(path, fields)
-  return "worktree " .. path .. "\0" .. table.concat(fields, "\0") .. "\0\0"
-end
+local function record(path, fields) return "worktree " .. path .. "\0" .. table.concat(fields, "\0") .. "\0\0" end
 
 local main_entry = record(main, { "HEAD " .. oid, "branch refs/heads/production" })
 local linked_entry = record(linked, { "HEAD " .. oid, "branch refs/heads/topic", "locked a reason\nwith a newline" })
@@ -410,9 +460,11 @@ local unavailable_entries = record(stale, { "HEAD " .. oid, "branch refs/heads/s
 local worktrees, ghq_response, ghq_error, remove_path, changed_root, changed_branch, changed_base, wt_error, plain_bare
 
 local function fixture()
-  worktrees, ghq_response = main_entry .. linked_entry .. detached_entry .. unavailable_entries,
+  worktrees, ghq_response =
+    main_entry .. linked_entry .. detached_entry .. unavailable_entries,
     success(other .. "\n" .. main .. "\n" .. main .. "\n" .. bare .. "\n")
-  ghq_error, remove_path, changed_root, changed_branch, changed_base, wt_error, plain_bare = nil, nil, nil, nil, nil, nil, nil
+  ghq_error, remove_path, changed_root, changed_branch, changed_base, wt_error, plain_bare =
+    nil, nil, nil, nil, nil, nil, nil
   pwd = main
   load_config()
 end
@@ -459,8 +511,10 @@ project_exec = function(argv, opts)
   elseif op == "worktree" then
     assert(vim.deep_equal(vim.list_slice(argv, 5), { "list", "--porcelain", "-z" }))
     if cwd == bare then
-      return success(record(plain_bare and bare or bare_common, { "bare" })
-        .. record(bare .. "/topic", { "HEAD " .. oid, "branch refs/heads/topic" }))
+      return success(
+        record(plain_bare and bare or bare_common, { "bare" })
+          .. record(bare .. "/topic", { "HEAD " .. oid, "branch refs/heads/topic" })
+      )
     end
     return success(worktrees)
   elseif op == "symbolic-ref" then
@@ -561,16 +615,19 @@ fails("git_worktrees", "hosts the checkout", { server = "remote", block_id = con
 assert(#exec_calls == 0 and #prompts == 0 and #creations == 0)
 
 for reason, message in pairs({
-  busy = "prompt open", no_client = "No Rex app", timeout = "prompt timed out", unsupported = "supports Custom UI",
+  busy = "prompt open",
+  no_client = "No Rex app",
+  timeout = "prompt timed out",
+  unsupported = "supports Custom UI",
   failed = "Rex prompt failed: backend refused",
 }) do
   fixture()
-  answers = {{ reason = reason, detail = "backend refused" }}
+  answers = { { reason = reason, detail = "backend refused" } }
   fails("ghq_projects", message)
   assert(#creations == 0 and #exec_calls == 1)
 end
 fixture()
-answers = {{ reason = "no_client" }}
+answers = { { reason = "no_client" } }
 assert(actions.ghq_projects.run(cli_context, { project = main }) == created_session)
 launched(main, "répo space")
 assert(#prompts == 1 and #queued == 0)
@@ -596,7 +653,9 @@ fails("ghq_projects", ghq_error)
 
 fixture()
 local large = { main }
-for i = 1, 2001 do large[#large + 1] = "/ghq/github.com/bulk/item-" .. i end
+for i = 1, 2001 do
+  large[#large + 1] = "/ghq/github.com/bulk/item-" .. i
+end
 ghq_response = success(table.concat(large, "\n"))
 answers = {
   function(method)
@@ -618,18 +677,23 @@ launched(long_path, string.rep("é", 128))
 
 for _, changed in ipairs({ "missing", "repo", "branch" }) do
   fixture()
-  answers = { choose(main), function()
-    if changed == "missing" then remove_path = linked end
-    if changed == "repo" then changed_root = linked end
-    if changed == "branch" then changed_branch = "other" end
-    return linked
-  end }
+  answers = {
+    choose(main),
+    function()
+      if changed == "missing" then remove_path = linked end
+      if changed == "repo" then changed_root = linked end
+      if changed == "branch" then changed_branch = "other" end
+      return linked
+    end,
+  }
   fails("ghq_projects", "Reopen the worktree picker")
   assert(#creations == 0)
 end
 
 for step, prefix in ipairs({
-  {}, { choose(main) }, { choose(main), choose("create") },
+  {},
+  { choose(main) },
+  { choose(main), choose("create") },
   { choose(main), choose("create"), choose("new-branch") },
   { choose(main), choose("create"), choose("new-branch"), choose("default") },
 }) do
@@ -642,10 +706,12 @@ end
 
 fixture()
 worktrees = main_entry
-answers = { function(_, opts)
-  assert(#opts.items == 2 and opts.items[2].id == "create")
-  return nil, "cancelled"
-end }
+answers = {
+  function(_, opts)
+    assert(#opts.items == 2 and opts.items[2].id == "create")
+    return nil, "cancelled"
+  end,
+}
 assert(actions.git_worktrees.run(context) == nil and #creations == 0)
 
 for _, branch in ipairs({ "@{-1}", "^", "@", "-", "pr:123", "mr:23", "bad branch" }) do
@@ -673,7 +739,9 @@ for _, case in ipairs({
   answers = { choose("create"), choose(case.branch) }
   if case.base then
     answers[3] = function(_, opts)
-      assert(opts.items[1].id == "default" and opts.items[2].id == "HEAD" and opts.items[3].id == "refs/heads/production")
+      assert(
+        opts.items[1].id == "default" and opts.items[2].id == "HEAD" and opts.items[3].id == "refs/heads/production"
+      )
       return case.base
     end
   end
@@ -687,10 +755,15 @@ for _, case in ipairs({
   assert(vim.deep_equal(layout.command, expected) and layout.shell == "none" and layout.exit.on_completion == false)
 end
 fixture()
-answers = { choose("create"), choose("feature"), choose("refs/heads/production"), function()
-  changed_base = true
-  return "run"
-end }
+answers = {
+  choose("create"),
+  choose("feature"),
+  choose("refs/heads/production"),
+  function()
+    changed_base = true
+    return "run"
+  end,
+}
 fails("git_worktrees", "Base changed")
 assert(#creations == 0)
 fixture()
@@ -701,7 +774,11 @@ assert(#creations == 0)
 
 for _, malformed in ipairs({ false, true }) do
   fixture()
-  if malformed then invalid_session = true else creation_error = "server refused" end
+  if malformed then
+    invalid_session = true
+  else
+    creation_error = "server refused"
+  end
   fails("ghq_projects", "Check rex ls before trying again", {}, { project = main })
   assert(#creations == 1)
   creation_error, invalid_session = nil, nil
@@ -741,18 +818,22 @@ for _, tool in ipairs({ { "lazygit" }, { "tuicr", "-w" } }) do
   assert(options.cwd == main and options.interactive and vim.deep_equal(options.command, expected))
 end
 fixture()
-answers = { function()
-  worktrees = worktrees .. record(main .. " unattached", { "HEAD " .. oid, "branch refs/heads/unattached" })
-  changed_branch = "unattached"
-  return "refs/heads/unattached"
-end }
+answers = {
+  function()
+    worktrees = worktrees .. record(main .. " unattached", { "HEAD " .. oid, "branch refs/heads/unattached" })
+    changed_branch = "unattached"
+    return "refs/heads/unattached"
+  end,
+}
 local raced = popup("lazygit")
 assert(raced.cwd == main .. " unattached" and vim.deep_equal(raced.command, { "lazygit" }))
 fixture()
-answers = { function()
-  remove_path = linked
-  return linked
-end }
+answers = {
+  function()
+    remove_path = linked
+    return linked
+  end,
+}
 fails("lazygit", "Worktree is unavailable")
 fixture()
 answers = { cancel }

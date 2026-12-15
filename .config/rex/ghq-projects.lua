@@ -3,13 +3,9 @@ local max_items = 2000
 local create_id = "create"
 local heads = "refs/heads/"
 
-local function absolute_path(path)
-  return type(path) == "string" and path:sub(1, 1) == "/" and not path:find("%c")
-end
+local function absolute_path(path) return type(path) == "string" and path:sub(1, 1) == "/" and not path:find("%c") end
 
-local function basename(path)
-  return path:match("([^/]+)/?$") or path
-end
+local function basename(path) return path:match("([^/]+)/?$") or path end
 
 local function tool_path()
   local path = os.getenv("PATH") or ""
@@ -31,13 +27,15 @@ local function run(argv, cwd, missing_code)
   if result.ok then return result.stdout or "" end
   if missing_code and result.code == missing_code then return nil end
   local message = result.stderr and result.stderr ~= "" and result.stderr or result.stdout
-  error(program .. ": " .. (message and message ~= "" and message:gsub("\n$", "")
-    or ("exited with status " .. tostring(result.code))), 0)
+  error(
+    program
+      .. ": "
+      .. (message and message ~= "" and message:gsub("\n$", "") or ("exited with status " .. tostring(result.code))),
+    0
+  )
 end
 
-local function directory(path)
-  return absolute_path(path) and run({ "/bin/test", "-d", path }, nil, 1) ~= nil
-end
+local function directory(path) return absolute_path(path) and run({ "/bin/test", "-d", path }, nil, 1) ~= nil end
 
 local prompt_errors = {
   busy = "Rex already has a prompt open",
@@ -60,15 +58,15 @@ local function pick(title, items, allow_no_client)
   while #matches > max_items do
     local reason
     query, reason = ask("input", {
-      title = title .. " (" .. #matches .. " results)", placeholder = "Enter a keyword to narrow the list", value = query,
+      title = title .. " (" .. #matches .. " results)",
+      placeholder = "Enter a keyword to narrow the list",
+      value = query,
     }, allow_no_client)
     if query == nil then return nil, reason end
     local needle = query:lower()
     matches = {}
     for _, row in ipairs(items) do
-      if (row.title .. " " .. (row.subtitle or "")):lower():find(needle, 1, true) then
-        matches[#matches + 1] = row
-      end
+      if (row.title .. " " .. (row.subtitle or "")):lower():find(needle, 1, true) then matches[#matches + 1] = row end
     end
   end
   assert(#matches > 0, "No results match the filter")
@@ -80,9 +78,7 @@ local function pick(title, items, allow_no_client)
   error("Rex returned a selection outside the picker", 0)
 end
 
-local function wait_for_picker_dismissal()
-  run({ "/bin/sleep", "0.25" })
-end
+local function wait_for_picker_dismissal() run({ "/bin/sleep", "0.25" }) end
 
 local function inventory(cwd)
   local output = run({ "git", "worktree", "list", "--porcelain", "-z" }, cwd)
@@ -103,8 +99,11 @@ end
 
 local function inspect(cwd, allow_non_git)
   assert(directory(cwd), "Git directory is missing or invalid: " .. tostring(cwd))
-  local output = run({ "git", "rev-parse", "--path-format=absolute", "--git-common-dir", "--is-bare-repository" },
-    cwd, allow_non_git and 128 or nil)
+  local output = run(
+    { "git", "rev-parse", "--path-format=absolute", "--git-common-dir", "--is-bare-repository" },
+    cwd,
+    allow_non_git and 128 or nil
+  )
   if not output then return end
   local common, bare = output:match("^([^\n]+)\n(%a+)\n$")
   assert(absolute_path(common) and (bare == "true" or bare == "false"), "Git returned invalid repository information")
@@ -120,9 +119,7 @@ local function inspect(cwd, allow_non_git)
   return { cwd = cwd, common = common, root = root }
 end
 
-local function eligible(entry)
-  return entry and not entry.bare and not entry.prunable and directory(entry.path)
-end
+local function eligible(entry) return entry and not entry.bare and not entry.prunable and directory(entry.path) end
 
 local function label(repo, branch)
   local value = repo .. (branch and (" · " .. branch) or "")
@@ -137,10 +134,12 @@ end
 local function create_session(ctx, name, options)
   local session, err = rex.call("session.create", {
     label = name,
-    initial_windows = {{
-      window_label = "Shell",
-      layout = rex.layout.block{ flavor = "com.superlogical.terminal.shell", options = options },
-    }},
+    initial_windows = {
+      {
+        window_label = "Shell",
+        layout = rex.layout.block { flavor = "com.superlogical.terminal.shell", options = options },
+      },
+    },
   })
   if err or type(session) ~= "table" or type(session.session_id) ~= "string" or session.session_id == "" then
     error((err or "Rex returned no session ID") .. ". Check rex ls before trying again.", 0)
@@ -149,7 +148,10 @@ local function create_session(ctx, name, options)
   if (ctx.origin == "key" or ctx.origin == "palette") and ctx.client_id and ctx.client_id ~= "" then
     local ok, queue_error = pcall(rex.client.queue, "session.select", { session_id = session.session_id })
     if not ok then
-      rex.log("warn", "Open " .. session.session_id .. " manually. Rex could not queue session selection: " .. tostring(queue_error))
+      rex.log(
+        "warn",
+        "Open " .. session.session_id .. " manually. Rex could not queue session selection: " .. tostring(queue_error)
+      )
     end
   end
   return session
@@ -158,8 +160,10 @@ end
 local function validate_checkout(repo, entry)
   assert(eligible(entry), "Worktree is unavailable. Reopen the worktree picker.")
   local current = inspect(entry.path)
-  assert(current.common == repo.common and current.root == entry.path,
-    "Worktree path changed. Reopen the worktree picker.")
+  assert(
+    current.common == repo.common and current.root == entry.path,
+    "Worktree path changed. Reopen the worktree picker."
+  )
   local ref = run({ "git", "symbolic-ref", "--quiet", "HEAD" }, entry.path, 1)
   assert((ref and ref:gsub("\n$", "")) == entry.branch, "Worktree branch changed. Reopen the worktree picker.")
 end
@@ -182,7 +186,7 @@ local function local_refs(cwd)
 end
 
 local function choose_base(repo)
-  local items = {{ id = "default", title = "Default branch (Worktrunk)", icon = "branch" }}
+  local items = { { id = "default", title = "Default branch (Worktrunk)", icon = "branch" } }
   if repo.root then
     items[#items + 1] = { id = "HEAD", title = "Current checkout (HEAD)", subtitle = repo.root, icon = "folder" }
   end
@@ -203,17 +207,25 @@ local function branch_checkout(entries, ref)
   assert(not registered, "The branch has an unavailable worktree. Check Git's worktree inventory before switching.")
 end
 
-local function local_branch(cwd, ref)
-  return run({ "git", "show-ref", "--verify", "--quiet", ref }, cwd, 1) ~= nil
-end
+local function local_branch(cwd, ref) return run({ "git", "show-ref", "--verify", "--quiet", ref }, cwd, 1) ~= nil end
 
 local function create_worktree(ctx, repo)
   local branch = ask("input", { title = "Create or switch to a worktree", placeholder = "Local branch name" })
   if branch == nil then return end
-  assert(branch ~= "" and branch ~= "@" and branch ~= "-" and branch ~= "^" and not branch:find("%c")
-    and not branch:match("^@{") and not branch:match("^[pm]r:"), "Enter a literal Git branch name")
-  assert(run({ "git", "check-ref-format", "--branch", branch }, repo.cwd) == branch .. "\n",
-    "Enter a literal Git branch name")
+  assert(
+    branch ~= ""
+      and branch ~= "@"
+      and branch ~= "-"
+      and branch ~= "^"
+      and not branch:find("%c")
+      and not branch:match("^@{")
+      and not branch:match("^[pm]r:"),
+    "Enter a literal Git branch name"
+  )
+  assert(
+    run({ "git", "check-ref-format", "--branch", branch }, repo.cwd) == branch .. "\n",
+    "Enter a literal Git branch name"
+  )
 
   local ref = heads .. branch
   local entries = inventory(repo.cwd)
@@ -229,9 +241,14 @@ local function create_worktree(ctx, repo)
     if base ~= "default" then base_oid = resolve_commit(repo.cwd, base) end
     description = base == "default" and "Default branch (Worktrunk)" or base
   end
-  local confirmed = pick("Open worktree for " .. branch .. "?", {{
-    id = "run", title = "Run Worktrunk", subtitle = description .. " · " .. repo.cwd, icon = "terminal",
-  }})
+  local confirmed = pick("Open worktree for " .. branch .. "?", {
+    {
+      id = "run",
+      title = "Run Worktrunk",
+      subtitle = description .. " · " .. repo.cwd,
+      icon = "terminal",
+    },
+  })
   if not confirmed then return end
 
   local current = inspect(repo.cwd)
@@ -240,9 +257,7 @@ local function create_worktree(ctx, repo)
   entry = branch_checkout(entries, ref)
   if entry then return open_checkout(ctx, repo, entry, entries[1]) end
   assert(local_branch(repo.cwd, ref) == existing, "Branch changed. Reopen the worktree picker.")
-  if base_oid then
-    assert(resolve_commit(repo.cwd, base) == base_oid, "Base changed. Reopen the worktree picker.")
-  end
+  if base_oid then assert(resolve_commit(repo.cwd, base) == base_oid, "Base changed. Reopen the worktree picker.") end
   run({ "wt", "--version" }, repo.cwd)
   run({ "fish", "--version" }, repo.cwd)
 
@@ -256,7 +271,10 @@ local function create_worktree(ctx, repo)
     command[#command + 1] = part
   end
   return create_session(ctx, label(repo.name, branch), {
-    cwd = repo.cwd, command = command, shell = "none", exit = { on_completion = false },
+    cwd = repo.cwd,
+    command = command,
+    shell = "none",
+    exit = { on_completion = false },
   })
 end
 
@@ -380,7 +398,9 @@ function M.pick_tool_target(cwd, title, command, git_only)
 
   assert(local_branch(cwd, selected), "Branch changed. Reopen the worktree picker.")
   local argv = { "wt", "switch", "-C", cwd, selected:sub(#heads + 1), "--no-cd", "--execute", command[1], "--" }
-  for index = 2, #command do argv[#argv + 1] = command[index] end
+  for index = 2, #command do
+    argv[#argv + 1] = command[index]
+  end
   options.command = argv
   return options
 end

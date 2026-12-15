@@ -13,6 +13,7 @@
 - **FZF** – Fuzzy finder with fd, ripgrep, bat integration
 - **Agent Rules** – Shared rule packs for Claude, Codex, Inkdrop, and stack-specific workflows
 - **GNU Stow** – Simple dotfiles management
+- **Lint and format** – [Repository checks](#repository-checks)
 
 ---
 
@@ -42,36 +43,23 @@ sudo apt update && sudo apt install stow git fish tmux neovim
 sudo pacman -S stow git fish tmux neovim
 ```
 
-#### Install **Fisher**
+Check `nvim --version` against the Neovim requirements below before opening
+this configuration. Some package repositories ship older builds.
 
-A plugin manager for Fish  
-**macOS:**
-
-```sh
-curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher install jorgebucaran/fisher
-```
-
-#### Install **Tide** after installed **fisher** _(optional)_
-
-The ultimate Fish prompt.
+#### Fish plugins and Tide
 
 ![Tide-Configuration-Wizard](./images/tide_configuration_wizard.webp)
 
-**macOS:**
+The Fish configuration includes Fisher and Tide. Stow links them into Fish's
+config directory, and `stow_setup.sh` applies the Tide prompt preset.
 
-```sh
-fisher install IlanCosman/tide@v6
-```
-
-The Tide prompt colors are loaded from the generated Hue theme checkout without
-copying generated files into this dotfiles repo. By default the Fish config looks
-for `~/Developments/github.com/crafts69guy/hue-theme`; on another machine, set:
+Fish loads the Tide colors from the Hue theme checkout. The default location is
+`~/Developments/github.com/crafts69guy/hue-theme`. If you cloned Hue elsewhere,
+set its path from Fish and restart the shell with `exec fish`.
 
 ```fish
 set -Ux HUE_THEME_HOME /path/to/hue-theme
 ```
-
-Then restart Fish with `exec fish`.
 
 #### Hue theme switcher
 
@@ -84,10 +72,10 @@ hue-theme huong
 hue-theme cung
 ```
 
-The command stores the active mood in `~/.local/state/hue-theme/current`, so
-switching moods does not dirty this dotfiles repo. Dotfiles keep the switcher,
-host integration, and generated theme files versioned. FZF reads the active
-Hue Tide palette and shares refreshed options across running Fish shells.
+The command stores the active mood under `$XDG_STATE_HOME/hue-theme/current`,
+with `~/.local/state` as the default state directory. This repo owns the
+switcher and app integration. The [theme sync guide](docs/icm/processes/sync-hue-themes.md)
+covers local copies for Ghostty, bat, Lazygit, and Delta.
 
 ### **2. Clone This Repository**
 
@@ -98,25 +86,15 @@ cd ~/.dotfiles
 
 ### **3. Apply Dotfiles Using Stow**
 
-To symlink all configurations:
+From the repo root, preview the links, then run the bootstrap script to apply them.
 
 ```sh
-# Using run script (recommended)
-~/.dotfiles/stow_setup.sh
-
-# Without script
-stow -v . # [Add -R flag if need]
+stow --simulate --verbose .
+./stow_setup.sh
 ```
 
-To symlink specific configurations:
-
-```sh
-# Stow .config package contains fish, tmux, nvim,...
-stow -v ~/.dotfiles/.config
-
-# Stow biome file configurations
-stow -v ~/.dotfiles/biome.json
-```
+To manage symlinks directly, use `stow -v .` for first install and `stow -Rv .`
+to refresh an existing install. Stow treats the checkout as one package.
 
 ### **4. Restart Your Shell** (_optional_)
 
@@ -126,11 +104,11 @@ exec fish  # or exec zsh
 
 ### **5. Verify the Setup** (_optional_)
 
-Check if configurations are correctly applied:
+Check the Fish config, Neovim binary, and shared rule link.
 
-```sh
-echo $SHELL   # Should show fish or zsh
-nvim --version  # Ensure Neovim is installed
+```fish
+fish -n ~/.config/fish/config.fish
+nvim --version
 test -f ~/agent-rules/README.md && echo "Agent rules linked"
 ```
 
@@ -142,12 +120,29 @@ This repo includes shared rule packs under `agent-rules/` for multi-agent workfl
 
 Key entry points:
 
-- `agent-rules/README.md` – Cross-agent routing index
-- `agent-rules/shared/` – General Markdown and research/citation rules
-- `agent-rules/tools/inkdrop-v6/` – Inkdrop v6 note-taking, Mermaid, links, organization, and MCP token workflow
-- `agent-rules/stacks/` – Stack-specific rules for React Native, Medusa, and Web3
+- [ICM workspace](docs/icm/AGENTS.md) – Task routes and verification for changes to this repo
+- [Shared rule index](agent-rules/README.md) – Cross-agent routing
+- [Shared rules](agent-rules/shared) – Markdown and research citations
+- [Inkdrop v6](agent-rules/tools/inkdrop-v6/README.md) – Note-taking, Mermaid, links, organization, and MCP token workflow
+- [Stack rules](agent-rules/stacks) – Domain-specific guidance
 
 After stowing this repo, agents can resolve the shared rules from `~/agent-rules/...`.
+
+## Repository checks
+
+Run these from the repository root. GNU Make, Git, Bash, Fish, and Zsh are required. On
+macOS, install the remaining tools with `brew install shellcheck shfmt lua stylua actionlint`.
+
+```fish
+make lint
+make fmt-check
+make fmt
+```
+
+`make lint` checks Fish, Bash, Zsh, Lua, GitHub Actions workflows, and Git diff
+whitespace. `make fmt-check` reports formatting changes and `make fmt` applies
+them to tracked Fish and Bash scripts and Lua files for Neovim and Rex. Vendored Fish plugins
+and generated completions are syntax-checked and excluded from formatting.
 
 ---
 
@@ -200,7 +195,7 @@ brew install fzf fd ripgrep bat eza ghq
 - **ripgrep** – Fast text search with live reload
 - **bat** – Syntax-highlighted file previews
 - **eza** – Modern ls with tree view for directories
-- **Solarized Dark** theme matching Ghostty terminal
+- **Hue colors** from the active Tide palette, shared across running Fish shells
 - **ghq** – Project management
 
 ### **Configuration Files**
@@ -216,24 +211,24 @@ brew install fzf fd ripgrep bat eza ghq
 
 ### **Requirements**
 
-- Neovim >= **0.9.0** (with **LuaJIT**)
+- Neovim >= **0.12.0** with **LuaJIT** for the pinned Treesitter plugin
 - Git >= **2.19.0**
 - [LazyVim](https://www.lazyvim.org/)
 - A [Nerd Font](https://www.nerdfonts.com/) (v3.0+ for icons)
 - [lazygit](https://github.com/jesseduffield/lazygit) (optional)
-- A **C** compiler for `nvim-treesitter`
+- A **C** compiler, `curl`, `tar`, and `tree-sitter` CLI >= **0.26.1** for `nvim-treesitter`
 - [Snacks.nvim picker](https://github.com/folke/snacks.nvim) dependencies:
   - **Live grep**: [ripgrep](https://github.com/BurntSushi/ripgrep)
   - **Find files**: [fd](https://github.com/sharkdp/fd)
 - Supported Terminals:
-  - [Ghostty](https://ghostty.org) (primary; config at `.config/ghostty/`)
+  - [Ghostty](https://ghostty.org) (primary, with Hue themes installed by the theme sync script)
   - [Kitty](https://github.com/kovidgoyal/kitty)
   - [WezTerm](https://github.com/wez/wezterm)
   - [Alacritty](https://github.com/alacritty/alacritty)
 - Colorscheme: [hue-nvim](https://github.com/crafts69guy/hue-theme) — the same
   Hue Tide mood system used across Fish/Tide, Ghostty, and tmux (see
   the Hue theme switcher above)
-- Plugin versions are pinned in `.config/nvim/lazy-lock.json` and should be
+- Plugin versions are pinned in the [Lazy lockfile](.config/nvim/lazy-lock.json) and should be
   committed whenever Lazy updates the lockfile.
 
 ### Search shortcuts

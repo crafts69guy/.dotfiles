@@ -109,13 +109,13 @@ To customize it, change `options.cwd` in that action in `init.lua` to an absolut
 server path, then reload the configuration. If the directory is missing, the
 terminal falls back to home. The menu's **New Session** action is unchanged.
 
-The Orc tasks and workers popups run `nvim --clean -u orc-popup.lua`,
-not the LazyVim configuration. `orc-popup.lua` loads only snacks.nvim (from
-Neovim's `stdpath("data")/lazy`), orc.nvim and the Hue theme from their checkouts under
-`~/Developments/github.com/crafts69guy`; update it if those move. It requires
-`nvim` and `rex` on the terminal's PATH.
-If `rex` is absent from PATH, it uses the CLI bundled with `/Applications/Rex Beta.app`.
-No native fzf extension is required.
+The Orc task and worker popups run `nvim --clean -u orc-popup.lua`.
+The popup config loads snacks.nvim (from
+Neovim's `stdpath("data")/lazy`) and orc.nvim from
+`~/Developments/github.com/crafts69guy/orc.nvim`. It loads the Hue theme when
+the checkout is available at `HUE_THEME_HOME` or beside orc.nvim. The popup
+requires `nvim` on PATH. Orc looks for the Rex CLI in `REX_BIN_DIR`, then on
+PATH, then in the bundles for Rex and Rex Beta under `/Applications`.
 
 The command palette also offers **Open Orc Tasks** (`orc_tasks`). This opens the
 task panel for the focused pane's directory. It does not launch an agent.

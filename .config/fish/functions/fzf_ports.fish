@@ -36,7 +36,7 @@ function fzf_ports --description "Find processes listening on ports and kill the
                     end
                     echo "Done!"
                 case '*'
-                    echo "Cancelled"
+                    echo Cancelled
             end
         end
         commandline -f repaint

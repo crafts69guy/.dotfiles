@@ -34,24 +34,24 @@ local function focused_cwd(block_id)
 end
 
 local function open_float(ctx, options, bounds)
-  local layer, err = rex.session.new_layer{
+  local layer, err = rex.session.new_layer {
     session_id = ctx.session_id,
     bounds = bounds or { 0.05, 0.05, 0.9, 0.9 },
     focus = true,
-    layout = rex.layout.block{ flavor = terminal .. ".shell", options = options },
+    layout = rex.layout.block { flavor = terminal .. ".shell", options = options },
   }
   if err ~= nil then error(err, 0) end
   return layer
 end
 
 local function git_float_action(name, title, command, git_only, args)
-  rex.action{
-    name     = name,
-    title    = title,
+  rex.action {
+    name = name,
+    title = title,
     category = "Git",
     keywords = "git float " .. name,
-    args     = args,
-    run      = function(ctx, opts)
+    args = args,
+    run = function(ctx, opts)
       projects.require_local(ctx)
       local cwd = focused_cwd(ctx.block_id)
       assert(cwd, "The focused pane has not reported a project directory")
@@ -74,7 +74,7 @@ git_float_action("tuicr_review_branch", "Review Branch…", function(cwd, args)
   if range then return { "tuicr", "-r", range } end
 end, true, { base = "string?" })
 
-rex.action{
+rex.action {
   name = "ghq_projects",
   title = "Open GHQ Repository in New Session",
   category = "Git",
@@ -83,7 +83,7 @@ rex.action{
   run = projects.open_project,
 }
 
-rex.action{
+rex.action {
   name = "git_worktrees",
   title = "Open or Create Git Worktree…",
   category = "Git",
@@ -97,7 +97,7 @@ rex.action{
 }
 
 local function orc_popup(name, title, method, bounds)
-  rex.action{
+  rex.action {
     name = name,
     title = title,
     category = "Orc",
@@ -111,7 +111,12 @@ local function orc_popup(name, title, method, bounds)
       assert(home and home:sub(1, 1) == "/", "HOME must be an absolute path to locate orc-popup.lua")
       -- --clean skips LazyVim (dashboard, tabline, statusline); orc-popup.lua loads only what the popup needs.
       local command = {
-        "nvim", "--clean", "-u", home .. "/.config/rex/orc-popup.lua", "-n", "-c",
+        "nvim",
+        "--clean",
+        "-u",
+        home .. "/.config/rex/orc-popup.lua",
+        "-n",
+        "-c",
         ("lua require('orc').%s({%s})"):format(method, options),
       }
       return open_float(ctx, { cwd = cwd, command = command }, bounds)
@@ -122,7 +127,7 @@ end
 orc_popup("orc_tasks", "Open Orc Tasks", "open")
 orc_popup("orc_workers", "Jump to Orc Worker", "workers", { 0.25, 0.2, 0.5, 0.6 })
 
-rex.action{
+rex.action {
   name = "copy_pane_id",
   title = "Copy Block ID from Picker…",
   category = "Pane",
@@ -134,13 +139,13 @@ rex.action{
     local items, seen = {}, {}
     local attached_all = false
     for _, session in ipairs(inventory.sessions or {}) do
-      local view, view_err = rex.session.view{ session_id = session.session_id }
+      local view, view_err = rex.session.view { session_id = session.session_id }
       -- Keep the caller's event scope when it can already read the session.
       if not view and not attached_all and view_err:find("stream is not attached to session", 1, true) then
         local attached, attach_err = rex.call("session.attach_all", { event_scope = "session" })
         if not attached then error(attach_err, 0) end
         attached_all = true
-        view, view_err = rex.session.view{ session_id = session.session_id }
+        view, view_err = rex.session.view { session_id = session.session_id }
       end
       if not view then rex.log("warn", view_err) end
       local name = session.label ~= "" and session.label or session.session_id
@@ -164,7 +169,7 @@ rex.action{
     end
     assert(#items > 0, "There are no available panes on this Rex server")
 
-    local block_id, reason, detail = rex.ui.pick{
+    local block_id, reason, detail = rex.ui.pick {
       title = "Copy Block ID",
       placeholder = "Filter by session, tab, pane, or ID",
       items = items,
@@ -177,7 +182,9 @@ rex.action{
     assert(result.ok, result.stderr ~= "" and result.stderr or "Could not copy the block ID")
 
     local alert, alert_err = rex.exec({
-      "/usr/bin/osascript", "-e", 'display alert "Block ID copied" giving up after 2',
+      "/usr/bin/osascript",
+      "-e",
+      'display alert "Block ID copied" giving up after 2',
     }, { timeout = 5 })
     if not alert or not alert.ok then
       rex.log("warn", alert_err or ("Could not show copy confirmation: " .. alert.stderr))
@@ -186,7 +193,7 @@ rex.action{
   end,
 }
 
-rex.action{
+rex.action {
   name = "new_dev_session",
   title = "New Session in Developments",
   category = "Session",
@@ -195,12 +202,14 @@ rex.action{
     local home = os.getenv("HOME")
     assert(home and home:sub(1, 1) == "/", "HOME must be an absolute path to locate Developments")
     local session, err = rex.call("session.create", {
-      initial_windows = {{
-        layout = rex.layout.block{
-          flavor = terminal .. ".shell",
-          options = { cwd = home .. "/Developments" },
+      initial_windows = {
+        {
+          layout = rex.layout.block {
+            flavor = terminal .. ".shell",
+            options = { cwd = home .. "/Developments" },
+          },
         },
-      }},
+      },
     })
     if err ~= nil then error(err, 0) end
     rex.client.queue("session.select", { session_id = session.session_id })
@@ -208,7 +217,7 @@ rex.action{
   end,
 }
 
-rex.action{
+rex.action {
   name = "orc_orchestrator",
   title = "Open Orc Orchestrator",
   category = "Orc",
@@ -217,11 +226,11 @@ rex.action{
     assert(cwd, "The focused pane has not reported a project directory")
     assert(ctx.session_id and ctx.session_id ~= "", "Open the orc orchestrator from a Rex session")
     -- A new tab, like Cmd+T, so the orchestrator gets the full window.
-    local window, err = rex.session.new_window{
+    local window, err = rex.session.new_window {
       session_id = ctx.session_id,
       window_label = "Orc",
       focus = true,
-      layout = rex.layout.block{
+      layout = rex.layout.block {
         flavor = terminal .. ".shell",
         options = { command = { "orc", "claude" }, cwd = cwd },
       },
@@ -230,7 +239,7 @@ rex.action{
     -- Put keyboard focus on the orchestrator's terminal, not just the tab.
     local block = window.block_ids and window.block_ids[1]
     assert(block, "Rex did not report the orchestrator's pane")
-    local _, focus_err = rex.session.focus_block{ session_id = ctx.session_id, block_id = block }
+    local _, focus_err = rex.session.focus_block { session_id = ctx.session_id, block_id = block }
     if focus_err ~= nil then error(focus_err, 0) end
     -- The app keeps its own tab selection; queue the switch on the app that ran the shortcut.
     if ctx.client_id and ctx.client_id ~= "" then
@@ -240,7 +249,7 @@ rex.action{
   end,
 }
 
-rex.action{
+rex.action {
   name = "orc_prune",
   title = "Close Finished Orc Workers",
   category = "Orc",
@@ -253,7 +262,8 @@ rex.action{
     local path = home .. "/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
     local result, err = rex.exec(
       { "/usr/bin/env", "PATH=" .. path, home .. "/.local/bin/orc", "pane", "prune", "--path", cwd },
-      { cwd = cwd, timeout = 25 })
+      { cwd = cwd, timeout = 25 }
+    )
     if result == nil then error(err, 0) end
     if not result.ok then
       -- orc reports failures as JSON on stdout.

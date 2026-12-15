@@ -5,7 +5,7 @@
 
 function fzf_kill --description "Quick kill process with fzf (force kill with -9)"
     set -l force_kill 0
-    if test (count $argv) -gt 0; and test "$argv[1]" = "-9"
+    if test (count $argv) -gt 0; and test "$argv[1]" = -9
         set force_kill 1
     end
 

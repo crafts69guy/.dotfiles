@@ -31,7 +31,7 @@ function fzf_processes --description "Interactive process viewer and killer"
                     end
                     echo "Done!"
                 case '*'
-                    echo "Cancelled"
+                    echo Cancelled
             end
         end
         commandline -f repaint

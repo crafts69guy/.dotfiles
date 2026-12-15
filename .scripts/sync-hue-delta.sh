@@ -18,10 +18,22 @@ DEST_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/git/hue-themes"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --ref) REF="$2"; shift 2 ;;
-    --check) CHECK=1; shift ;;
-    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
-    *) echo "Unknown argument: $1" >&2; exit 2 ;;
+    --ref)
+      REF="$2"
+      shift 2
+      ;;
+    --check)
+      CHECK=1
+      shift
+      ;;
+    -h | --help)
+      sed -n '2,11p' "$0"
+      exit 0
+      ;;
+    *)
+      echo "Unknown argument: $1" >&2
+      exit 2
+      ;;
   esac
 done
 

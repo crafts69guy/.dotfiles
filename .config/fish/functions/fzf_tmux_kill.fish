@@ -9,14 +9,14 @@ function fzf_tmux_kill --description "Kill tmux sessions, windows or panes with 
         return 1
     end
 
-    set -l mode "sessions"
+    set -l mode sessions
 
     for arg in $argv
         switch $arg
             case --panes
-                set mode "panes"
+                set mode panes
             case --windows
-                set mode "windows"
+                set mode windows
         end
     end
 
@@ -55,7 +55,7 @@ function _fzf_tmux_kill_sessions --description "Kill tmux sessions"
     set -l key (echo $result[1])
     set -l selected (echo $result[2..] | cut -d: -f1)
 
-    if test "$key" = "ctrl-o"
+    if test "$key" = ctrl-o
         _fzf_tmux_kill_others
         return
     end
@@ -126,7 +126,7 @@ function _fzf_tmux_kill_windows --description "Kill tmux windows"
     set -l key (echo $result[1])
     set -l selected (echo $result[2..] | cut -d: -f1)
 
-    if test "$key" = "ctrl-o"
+    if test "$key" = ctrl-o
         _fzf_tmux_kill_other_windows
         return
     end
