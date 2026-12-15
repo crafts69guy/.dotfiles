@@ -21,35 +21,13 @@ end
 test -f (dirname (status --current-filename))/config-local.fish
 and source (dirname (status --current-filename))/config-local.fish
 
-# fnm - Fast Node Manager (must init first)
-# Let fnm own the Node/Corepack PATH so a stale multishell cannot run a newer
-# Corepack with an older Node runtime.
-if status is-interactive && command -q fnm
-    # fnm's initial PWD hook runs while this script is sourced. Keep that
-    # bootstrap quiet, then restore the user's log level for interactive use.
-    set -l fnm_log_level $FNM_LOGLEVEL
-    # Nested shells (tmux, claude) inherit the parent's multishell; drop it
-    # so only this shell's multishell stays on PATH.
-    set -gx PATH (string match -v -- '*/fnm_multishells/*' $PATH)
-    fnm env --log-level quiet --use-on-cd --corepack-enabled --shell fish | source
-    if set -q fnm_log_level[1]
-        set -gx FNM_LOGLEVEL $fnm_log_level
-    else
-        set -e FNM_LOGLEVEL
-    end
-    if not fnm use --silent-if-unchanged >/dev/null 2>&1
-        fnm use --silent-if-unchanged default >/dev/null
-    end
-end
-
-# pnpm
-set -gx PNPM_HOME '/Users/caongoccuong/Library/pnpm'
-if test "$PATH[1]" != "$PNPM_HOME/bin"
-  set -gx PATH "$PNPM_HOME/bin" $PATH
-end
-# pnpm end
+# pnpm's data and global packages
+set -gx PNPM_HOME "$HOME/Library/pnpm"
 if not string match -q -- $PNPM_HOME $PATH
     set -gx PATH "$PNPM_HOME" $PATH
+end
+if not contains -- "$PNPM_HOME/bin" $PATH
+    set -gx PATH $PATH "$PNPM_HOME/bin"
 end
 
 if status is-interactive
@@ -95,4 +73,12 @@ switch (uname)
         source (dirname (status --current-filename))/config-osx.fish
     case Linux
         source (dirname (status --current-filename))/config-linux.fish
+end
+
+if command -q mise; and not functions -q mise
+    if status is-interactive
+        mise activate fish | source
+    else
+        mise activate --shims fish | source
+    end
 end

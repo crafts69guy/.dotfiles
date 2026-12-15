@@ -1,0 +1,25 @@
+[tools]
+node = "26.15.0"
+pnpm = "12.29.0"
+"npm:corepack" = "0.37.0"
+"npm:9router" = "0.6.2"
+"npm:@ant-design/cli" = "6.7.0"
+"npm:@astryxdesign/cli" = "0.7.4"
+"npm:@earendil-works/pi-coding-agent" = "0.85.1"
+"npm:@fsouza/prettierd" = "0.25.1"
+"npm:@inkdropapp/ipm-cli" = "1.3.3"
+"npm:@inkdropapp/mcp-server" = "1.10.0"
+"npm:@shopify/cli" = "5.1.0"
+"npm:@tailwindcss/language-server" = "0.0.13"
+"npm:chrome-devtools-mcp" = "1.12.0"
+"npm:figma-developer-mcp" = "0.13.2"
+"npm:firebase-tools" = "15.39.0"
+"npm:madge" = "8.0.0"
+"npm:turbo" = "2.11.10"
+"npm:typescript" = "7.0.2"
+"npm:typescript-language-server" = "4.0.0"
+"npm:ui-ux-pro-max-cli" = "2.15.0"
+"npm:yalc" = "1.0.0-pre.53"
+
+[settings]
+idiomatic_version_file_enable_tools = ["node", "pnpm"]

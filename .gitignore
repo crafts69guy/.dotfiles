@@ -70,6 +70,13 @@ Pods/
 .config/fish/conf.d/fish_frozen_*
 .config/fish/fishd.tmp.*
 
+# Mise machine-local overrides
+/.config/mise/config*.local.toml
+/.config/mise/config*.override.toml
+
+# Storybook local state
+/.config/storybook/settings.json
+
 # Karabiner
 .config/karabiner/automatic_backups
 .config/karabiner/assets
